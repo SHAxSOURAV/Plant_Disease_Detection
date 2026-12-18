@@ -11,10 +11,11 @@ A production-structured **TensorFlow/Keras CNN** & **Streamlit** web application
 
 ## Features
 
-- **Disease Recognition Tab:** Upload a leaf image (JPG/PNG) for instant classification with Top-K candidate probabilities and bar chart.
+- **Disease Recognition Tab:** Upload a leaf image (JPG/PNG) for instant classification with Top-K candidate probabilities, bar chart, **Grad-CAM attention heatmap**, and **symptoms/care/prevention tips**.
 - **Training Metrics Tab:** Interactive accuracy and loss curves loaded straight from [`artifacts/training_hist.json`](artifacts/training_hist.json).
-- **About & Crops Tab:** Full dataset summary, architecture overview, and searchable list of all 38 class labels.
-- **Cached Loading & Graceful Fallback:** `@st.cache_resource` loads the CNN once per session and shows clear instructions if `artifacts/trained_model.keras` is not present.
+- **Disease Guide Tab:** Browse symptoms, care actions, and prevention guidance for all 38 classes.
+- **About & Crops Tab:** Full dataset summary, architecture overview, and list of all 38 class labels.
+- **Cached Loading & Optional HTTPS Auto-Download:** `@st.cache_resource` loads the CNN once per session and supports optional `MODEL_URL` (HTTPS only) + `MODEL_SHA256` checksum verification.
 - **Clean Retraining CLI:** `src/train.py` uses a single `Input(shape=(128, 128, 3))` layer, `Dropout`, `EarlyStopping`, `ReduceLROnPlateau`, and `ModelCheckpoint`.
 
 ---
@@ -41,8 +42,10 @@ Plant_Disease_Detection/
 ├── main.py                      # Streamlit web application
 ├── src/
 │   ├── __init__.py
+│   ├── disease_info.py          # Symptoms, care & prevention tips (all 38 classes)
+│   ├── gradcam.py               # Grad-CAM heatmap overlay (no OpenCV required)
 │   ├── labels.py                # 38 canonical class names & display formatter
-│   ├── predict.py               # Image preprocessing, top-k ranking & model loader
+│   ├── predict.py               # Preprocessing, HTTPS downloader, top-k ranking
 │   └── train.py                 # Reproducible CNN training CLI
 ├── tests/
 │   └── test_predict.py          # Unit tests for labels, preprocessing & ranking
@@ -83,10 +86,9 @@ pip install -r requirements.txt
 
 The trained CNN weights file (`trained_model.keras`) is not stored in Git due to size. Either:
 - Place `trained_model.keras` in `artifacts/trained_model.keras`, or
-- Set the `MODEL_PATH` environment variable, or
+- Set `MODEL_PATH` to a local file path, or
+- Set `MODEL_URL` (HTTPS link from GitHub Releases / Hugging Face Hub) and optionally `MODEL_SHA256` for verified auto-download on startup, or
 - Retrain using `src/train.py` (see below).
-
-*(Recommended: upload `trained_model.keras` to a GitHub Release or Hugging Face Hub model repo for easy one-click downloads.)*
 
 ### 3. Run the Streamlit app
 

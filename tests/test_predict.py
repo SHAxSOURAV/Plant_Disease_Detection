@@ -1,12 +1,14 @@
-"""Unit tests for Plant Disease labels, preprocessing, ranking, and history summary."""
+"""Unit tests for Plant Disease labels, disease info, Grad-CAM, preprocessing, and ranking."""
 
 from __future__ import annotations
 
 import numpy as np
 from PIL import Image
 
+from src.disease_info import DISEASE_GUIDES, get_disease_guide, validate_all_classes_covered
+from src.gradcam import apply_heatmap_colormap, overlay_heatmap
 from src.labels import CLASS_NAMES, get_unique_crops, parse_label
-from src.predict import preprocess_image, rank_predictions, summarize_history
+from src.predict import download_model, preprocess_image, rank_predictions, summarize_history
 
 
 def test_class_count_and_crops():
@@ -28,11 +30,41 @@ def test_parse_label_healthy_and_diseased():
     assert diseased["condition"] == "Early blight"
 
 
+def test_all_disease_guides_complete():
+    assert validate_all_classes_covered()
+    assert len(DISEASE_GUIDES) == len(CLASS_NAMES)
+    for name in CLASS_NAMES:
+        g = get_disease_guide(name)
+        assert g["symptoms"].strip()
+        assert g["care"].strip()
+        assert g["prevention"].strip()
+
+
 def test_preprocess_image_shape_and_dtype():
     img = Image.new("RGBA", (300, 200), (10, 120, 40, 255))
     arr = preprocess_image(img)
     assert arr.shape == (1, 128, 128, 3)
     assert arr.dtype == np.float32
+
+
+def test_gradcam_colormap_and_overlay():
+    heatmap = np.linspace(0.0, 1.0, 64, dtype=np.float32).reshape(8, 8)
+    cmap = apply_heatmap_colormap(heatmap)
+    assert cmap.shape == (8, 8, 3)
+    assert cmap.dtype == np.uint8
+
+    base = Image.new("RGB", (128, 128), (40, 120, 50))
+    overlay = overlay_heatmap(base, heatmap, alpha=0.4)
+    assert isinstance(overlay, Image.Image)
+    assert overlay.size == (128, 128)
+
+
+def test_download_model_rejects_non_https():
+    try:
+        download_model("http://example.com/model.keras")
+    except ValueError:
+        return
+    raise AssertionError("Expected ValueError for non-HTTPS URL")
 
 
 def test_rank_predictions_orders_descending():
